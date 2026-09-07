@@ -8,16 +8,19 @@ const connectDB = require('./config/db.js');
 const routes = require('./routes/index.route.js');
 const errorHandler = require('./middlewares/error.middleware.js');
 
-
+// Connect to Database
 connectDB();
+
+// Global Middlewares
 app.use(express.json()); 
 app.use(cors());
 app.use(helmet());
 app.use(morgan('dev'));
 
-// Error middleware should always be last
-app.use(errorHandler);
+// API Routes
+app.use('/api', routes);
 
-app.use('/api', routes)
+// Error Handling Middleware (must always be registered after routes)
+app.use(errorHandler);
 
 module.exports = app;
