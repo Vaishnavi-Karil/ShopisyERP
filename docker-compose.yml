@@ -1,0 +1,70 @@
+version: '3.8'
+
+# ==============================================================================
+# ShopisyERP Enterprise Multi-Container Orchestration
+# Stack: Node.js API + MongoDB 7.0 + Redis 7.2 Cache + Automated Networking
+# ==============================================================================
+
+services:
+  api:
+    build:
+      context: ./backend-monolitic
+      dockerfile: Dockerfile
+    container_name: shopisy-backend-api
+    restart: unless-stopped
+    ports:
+      - "4000:4000"
+    environment:
+      - PORT=4000
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongo:27017/shopisy_db
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=enterprise_super_secret_jwt_key_2026
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - shopisy-internal-net
+
+  mongo:
+    image: mongo:7.0
+    container_name: shopisy-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-volume:/data/db
+    networks:
+      - shopisy-internal-net
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: shopisy-redis-cache
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-volume:/data
+    networks:
+      - shopisy-internal-net
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+networks:
+  shopisy-internal-net:
+    driver: bridge
+
+volumes:
+  mongo-volume:
+  redis-volume:

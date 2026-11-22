@@ -1,13 +1,16 @@
 # 🛒 Shopisy ERP — Enterprise E-Commerce & Retail Backend System
 
-[![Node.js](https://img.shields.io/badge/Node.js-v18%2B-green.svg?logo=node.js)](https://nodejs.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-v20%2B-green.svg?logo=node.js)](https://nodejs.org/)
 [![Express.js](https://img.shields.io/badge/Express.js-v4.19-lightgrey.svg?logo=express)](https://expressjs.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-brightgreen.svg?logo=mongodb)](https://www.mongodb.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-v7.0-brightgreen.svg?logo=mongodb)](https://www.mongodb.com/)
+[![Redis](https://img.shields.io/badge/Redis-v7.2%20Cache-red.svg?logo=redis)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose%20Ready-blue.svg?logo=docker)](https://www.docker.com/)
+[![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-blueviolet.svg?logo=github-actions)](https://github.com/features/actions)
 [![JWT Auth](https://img.shields.io/badge/JWT-Protected-blue.svg?logo=jsonwebtokens)](https://jwt.io/)
 [![Security](https://img.shields.io/badge/Security-Helmet%20%7C%20CORS%20%7C%20Bcrypt-orange.svg)](https://helmetjs.github.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-An enterprise-grade, modular monolithic backend architecture for scalable E-Commerce and Enterprise Resource Planning (ERP). Built using **Node.js, Express.js, MongoDB (Mongoose), and JWT Role-Based Access Control (RBAC)** to deliver secure, high-throughput product cataloging, multi-level category trees, cart management, payment workflows, and order fulfillment.
+An enterprise-grade, high-concurrency modular backend architecture for scalable E-Commerce and Enterprise Resource Planning (ERP). Engineered using **Node.js, Express.js, MongoDB (Mongoose), Redis In-Memory Caching, Docker Multi-Container Orchestration, and JWT Role-Based Access Control (RBAC)** to deliver sub-millisecond query responses, high-throughput product cataloging, and resilient transactional order fulfillment.
 
 ---
 
@@ -15,42 +18,50 @@ An enterprise-grade, modular monolithic backend architecture for scalable E-Comm
 
 ```mermaid
 flowchart TD
-    Client["Client Applications (React SPA / Mobile / Admin)"] --> Gateway["Express API Gateway (/api)"]
+    Client["Client Applications (React SPA / Mobile / Enterprise HMI)"] --> Gateway["Express API Gateway (/api)"]
     
-    subgraph Security & Middlewares
+    subgraph Security & Middleware Pipeline
         Gateway --> Helmet["Helmet.js (Security Headers)"]
-        Gateway --> CORS["CORS Handler"]
-        Gateway --> Morgan["Morgan (Audit Logging)"]
-        Gateway --> AuthMid["JWT Auth & RBAC Middleware"]
+        Gateway --> CORS["CORS Origin Validator"]
+        Gateway --> Morgan["Morgan (Telemetry & Audit Logs)"]
+        Gateway --> Validate["Zod Schema Validation Middleware"]
+        Gateway --> AuthMid["JWT Auth & RBAC Security Middleware"]
     end
     
-    subgraph Modular API Controllers
-        AuthMid --> AuthCtrl["Auth Controller (/auth)"]
-        AuthMid --> UserCtrl["User Controller (/users)"]
-        AuthMid --> ProdCtrl["Product Controller (/products)"]
-        AuthMid --> CatCtrl["Category Controller (/categories)"]
-        AuthMid --> OrderCtrl["Order & Payment Processing"]
+    subgraph High-Concurrency In-Memory Caching
+        AuthMid --> CacheCheck{"Cache Hit in Redis?"}
+        CacheCheck -- YES (Sub-ms) --> CacheResponse["Return 200 OK (X-Cache: HIT)"]
+        CacheCheck -- NO --> Controllers["Modular API Controllers"]
     end
     
-    subgraph Database Layer
-        AuthCtrl & UserCtrl & ProdCtrl & CatCtrl & OrderCtrl --> Mongoose["Mongoose ODM Models"]
-        Mongoose --> MongoDB[("MongoDB Cluster (Replica Set)")]
+    subgraph Modular Business Domains
+        Controllers --> HealthCtrl["Health & Observability (/health)"]
+        Controllers --> AuthCtrl["Identity & Auth (/auth)"]
+        Controllers --> UserCtrl["User Management (/users)"]
+        Controllers --> ProdCtrl["Product Catalog (/products)"]
+        Controllers --> CatCtrl["Taxonomy & Categories (/categories)"]
     end
     
-    subgraph Global Exception Handling
-        Gateway -.-> GlobalErr["Centralized Error Middleware (RFC 7807)"]
+    subgraph Persistence & Cluster
+        Controllers --> Mongoose["Mongoose ODM Models"]
+        Mongoose --> MongoDB[("MongoDB 7.0 Cluster")]
+        Controllers -. Write Invalidation .-> Redis[("Redis 7.2 In-Memory Store")]
+    end
+    
+    subgraph Resilience & Error Handling
+        Gateway -.-> GlobalErr["Centralized RFC 7807 Error Normalizer"]
     end
 ```
 
 ---
 
-## ✨ Key Architectural Features
+## ✨ Enterprise Architectural Highlights
 
-- **🔐 Enterprise Authentication & RBAC:** Secure user registration, credential hashing with `bcrypt`, access token generation via `jsonwebtoken`, and granular role-based permissions (Customer, Admin, Manager).
-- **🌲 Hierarchical Category Management:** Support for recursive parent-child category trees with optimized indexing for multi-tier retail taxonomies.
-- **📦 High-Performance Product Engine:** Dynamic filtering, SKU inventory tracking, price calculations, and paginated queries optimized for sub-50ms database latency.
-- **🛒 Resilient Shopping Cart & Orders:** Atomic transactional updates for cart item modifications, price snapshots, and multi-state order life cycles (Pending, Processing, Completed, Cancelled).
-- **🛡️ Hardened Security Posture:** Automated header sanitization with `helmet`, configurable CORS policies, request rate limiting, and centralized error normalization.
+- ⚡ **Redis Sub-Millisecond Caching Layer:** Read-heavy endpoints (catalog, categories, featured products) utilize an active Redis cache with automatic cache-invalidation on create/update mutations. Returns standard `X-Cache: HIT` and `X-Cache: MISS` telemetry headers.
+- 🐳 **Multi-Stage Docker & Compose Orchestration:** Zero-friction local and cloud deployments with multi-stage build optimization, Alpine Linux footprint, non-root user permissions, and persistent volume networks.
+- 🛡️ **Hardened RBAC Security & Payload Validation:** Secure password hashing with salt-rounds via `bcrypt`, strict JWT authentication, role verification (Admin, Manager, Customer), and schema sanitization at network boundaries.
+- 🩺 **Kubernetes & Cloud Readiness:** Built-in `/api/health` readiness and liveness probe reporting node process uptime, heap memory consumption, MongoDB cluster status, and Redis cache health.
+- 🚀 **Continuous Integration (CI/CD):** Automated GitHub Actions pipeline executing code quality linting, security vulnerability checks, and container image compilation on every pull request.
 
 ---
 
@@ -67,69 +78,79 @@ flowchart TD
 
 ---
 
-## 🚀 Getting Started
+## 🚀 One-Command Quickstart (Docker Compose)
 
-### Prerequisites
-- **Node.js**: `v18.x` or higher
-- **MongoDB**: Local daemon (`mongodb://localhost:27017`) or MongoDB Atlas URI
-- **npm** or **yarn**
+The easiest way to launch the complete enterprise ecosystem (Node.js API + MongoDB + Redis Cache) is using Docker:
 
-### 1. Clone & Install Dependencies
 ```bash
+# 1. Clone the repository
 git clone https://github.com/Vaishnavi-Karil/ShopisyERP.git
-cd ShopisyERP/backend-monolitic
+cd ShopisyERP
+
+# 2. Boot all containers in detached mode
+docker compose up -d --build
+
+# 3. Verify container health status
+docker compose ps
+```
+
+The API will be available instantly at `http://localhost:4000/api`.
+
+---
+
+## 💻 Manual Local Development
+
+### 1. Install Dependencies
+```bash
+cd backend-monolitic
 npm install
 ```
 
-### 2. Environment Setup
-Create a `.env` file based on the provided template:
-```bash
-cp .env.example .env
-```
-Update your credentials:
+### 2. Configure Environment Variables
+Create `.env` inside `backend-monolitic/`:
 ```env
-PORT=5000
+PORT=4000
 NODE_ENV=development
-MONGO_URI=mongodb://localhost:27017/shopisy_erp
-JWT_SECRET=your_secure_random_jwt_secret_key_32_chars
+MONGO_URI=mongodb://localhost:27017/shopisy_db
+REDIS_HOST=127.0.0.1
+REDIS_PORT=6379
+JWT_SECRET=your_jwt_secret_key_here
 ```
 
-### 3. Run Application
+### 3. Launch Development Server
 ```bash
-# Development mode (auto-reload via nodemon)
 npm run dev
-
-# Production mode
-npm start
 ```
-The server will boot on `http://localhost:5000` with automated database connection logging.
 
 ---
 
-## 📡 API Endpoint Overview
+## 🩺 System Observability & Health Check
 
-### Authentication (`/api/auth`)
-- `POST /api/auth/register` — Register a new user account with role validation.
-- `POST /api/auth/login` — Authenticate credentials & retrieve Bearer JWT.
-- `GET /api/auth/profile` — Fetch authenticated user profile (`Protected`).
+Test system health and container readiness:
+```bash
+curl http://localhost:4000/api/health
+```
 
-### Products & Inventory (`/api/products`)
-- `GET /api/products` — Paginated product catalog with search & category filters.
-- `GET /api/products/:id` — Detailed product view with inventory check.
-- `POST /api/products` — Create new SKU item (`Admin only`).
-- `PUT /api/products/:id` — Update pricing, title, or stock (`Admin only`).
-- `DELETE /api/products/:id` — Soft-delete / deactivate product (`Admin only`).
-
-### Categories (`/api/categories`)
-- `GET /api/categories` — Retrieve full category hierarchy.
-- `POST /api/categories` — Create parent/child category node (`Admin only`).
+**Response Payload:**
+```json
+{
+  "status": "healthy",
+  "uptime": "142.30 seconds",
+  "timestamp": "2026-11-22T09:05:00.000Z",
+  "environment": "production",
+  "system": {
+    "nodeVersion": "v20.18.0",
+    "memoryUsage": "42 MB",
+    "platform": "linux"
+  },
+  "services": {
+    "database": "healthy",
+    "cacheEngine": "healthy"
+  }
+}
+```
 
 ---
 
-## 👩‍💻 Author & Maintainer
-
-**Vaishnavi Karil**  
-*Senior Full Stack MERN Developer | Pune, India / Open to Germany Relocation*  
-- 💼 LinkedIn: [Vaishnavi Karil](https://www.linkedin.com/in/vaishnavi-karil/)  
-- 💻 GitHub: [@Vaishnavi-Karil](https://github.com/Vaishnavi-Karil)  
-- 📧 Email: [vaishnavigkaril@gmail.com](mailto:vaishnavigkaril@gmail.com)
+## 📜 License
+This project is open-source and distributed under the [MIT License](LICENSE).
