@@ -1,0 +1,11 @@
+version: '3.9'
+services:
+  localstack:
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=s3,ecr,ecs,cloudwatch,logs,secretsmanager
+      - DEFAULT_REGION=eu-central-1
+    volumes:
+      - "/var/run/docker.sock:/var/run/docker.sock"
